@@ -99,7 +99,7 @@
     .masonry{gap:10px}
     .mcol{gap:10px}
     .flabel{flex-basis:32px}
-    .card-dl{opacity:1;transform:none}
+    .card-dl{display:none}
     .spec{grid-template-columns:repeat(2,1fr)}
     .modal-media,.modal-media img{max-height:60vh}
   }
@@ -153,7 +153,7 @@
         <button class="btn btn-primary" id="mSave">下载原图</button>
         <button class="btn btn-ghost" id="mLink">复制图片链接</button>
       </div>
-      <p class="modal-hint">电脑端点击「下载原图」保存到本地；手机端可长按图片保存到相册。</p>
+      <p class="modal-hint" id="mHint">电脑端点击「下载原图」保存到本地；手机端可长按图片保存到相册。</p>
     </div>
   </div>
 </div>
@@ -179,6 +179,28 @@
   var SERIES = ['K3', 'K6', 'K6 +', 'K6 Pro', 'K6 Ultra', '百吋', '其他'];
 
   var state = { series: '', style: '' };
+
+  /* ===== 运行环境判断 ===== */
+  var UA = navigator.userAgent || '';
+  var IS_WECHAT = /MicroMessenger/i.test(UA);
+  var IS_MOBILE = /iPhone|iPad|iPod|Android|Mobile|HarmonyOS/i.test(UA) ||
+    (navigator.maxTouchPoints > 1 && window.innerWidth < 900);
+  var CAN_SHARE_FILE = (function () {
+    try {
+      if (!navigator.canShare || !window.File) return false;
+      return navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] });
+    } catch (e) { return false; }
+  })();
+
+  /* 预取的图片 Blob，供手机端调起系统分享面板 */
+  var blobStore = {};
+
+  function prefetch(it) {
+    if (blobStore[it.id] || !IS_MOBILE || !CAN_SHARE_FILE) return;
+    fetch(it.src).then(function (r) { return r.blob(); }).then(function (b) {
+      blobStore[it.id] = b;
+    }).catch(function () {});
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var grid = $('grid'), empty = $('empty'), countEl = $('count');
@@ -308,6 +330,30 @@
     toast('开始下载原图');
   }
 
+  /* 手机端：能调起系统分享面板就走分享（可直接存相册），否则长按保存 */
+  function saveImage(it) {
+    if (!IS_MOBILE) { download(it); return; }
+    if (!CAN_SHARE_FILE) { toast('长按图片即可保存到相册'); return; }
+
+    if (blobStore[it.id]) { shareFile(it, blobStore[it.id]); return; }
+
+    toast('正在准备图片…');
+    fetch(it.src).then(function (r) { return r.blob(); }).then(function (b) {
+      blobStore[it.id] = b;
+      shareFile(it, b);
+    }).catch(function () { toast('请长按图片保存到相册'); });
+  }
+
+  function shareFile(it, blob) {
+    var file = new File([blob], fileName(it), { type: blob.type || 'image/jpeg' });
+    navigator.share({ files: [file], title: it.product }).then(function () {
+      track('download', { id: it.id, product: it.product, series: it.series, style: it.style });
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      toast('请长按图片保存到相册');
+    });
+  }
+
   /* ===== 弹层 ===== */
   var currentId = null;
 
@@ -320,8 +366,31 @@
     $('mSeries').textContent = it.series || '—';
     $('mStyle').textContent = it.style || '—';
     $('mSize').textContent = it.w + '×' + it.h + ' · ' + it.size;
+    prefetch(it);
+    updateSaveUI();
     $('mask').classList.add('show');
     $('mask').setAttribute('aria-hidden', 'false');
+  }
+
+  /* 根据终端能力切换按钮文案与提示 */
+  function updateSaveUI() {
+    var btn = $('mSave'), hint = $('mHint');
+    if (!IS_MOBILE) {
+      btn.textContent = '下载原图';
+      hint.textContent = '点击「下载原图」保存到本地。';
+      return;
+    }
+    if (CAN_SHARE_FILE) {
+      btn.textContent = '保存到相册';
+      hint.textContent = IS_WECHAT
+        ? '微信内可能无法调起分享：请长按图片保存，或点右上角「在浏览器中打开」后重试。'
+        : '点击后选择「存储图像」即可保存到相册；也可长按图片保存。';
+    } else {
+      btn.textContent = '长按图片保存';
+      hint.textContent = IS_WECHAT
+        ? '微信内请长按图片选择「保存图片」；或点右上角「在浏览器中打开」后操作。'
+        : '当前浏览器不支持一键保存，请长按图片保存到相册。';
+    }
   }
 
   function closeModal() {
@@ -349,7 +418,7 @@
     if (dlBtn) {
       e.stopPropagation();
       var it = ITEMS.filter(function (x) { return x.id === dlBtn.dataset.dl; })[0];
-      if (it) download(it);
+      if (it) saveImage(it);
       return;
     }
     var card = e.target.closest('.card');
@@ -363,7 +432,7 @@
   });
 
   $('mSave').addEventListener('click', function () {
-    var it = currentItem(); if (it) download(it);
+    var it = currentItem(); if (it) saveImage(it);
   });
 
   $('mLink').addEventListener('click', function () {
