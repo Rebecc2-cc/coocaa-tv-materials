@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>酷开电视素材库</title>
+<meta name="description" content="酷开电视产品图与场景实拍图素材库，支持按产品系列、风格筛选，可在线预览并下载高清原图。">
+<style>
+  :root{
+    --brand:#f0502f; --brand-soft:#fdeee9;
+    --ink:#111; --ink2:#5b5b5b; --ink3:#9b9b9b;
+    --line:#ededed; --soft:#f5f5f5; --soft2:#fafafa;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:#fff; color:var(--ink); font-size:14px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* 顶部 */
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:1320px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;gap:18px}
+  .brand{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .brand img{width:42px;height:42px;border-radius:10px;display:block}
+  .brand-txt h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+  .brand-txt p{margin:1px 0 0;font-size:11px;color:var(--ink3);white-space:nowrap}
+
+  .search{flex:1 1 auto;max-width:560px;position:relative;margin-left:auto}
+  .search input{width:100%;height:42px;border:1px solid transparent;border-radius:999px;padding:0 40px;font-size:14px;outline:none;background:var(--soft);color:var(--ink);font-family:inherit;transition:.15s}
+  .search input::placeholder{color:var(--ink3)}
+  .search input:focus{background:#fff;border-color:#e6e6e6;box-shadow:0 0 0 4px rgba(240,80,47,.07)}
+  .search .ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--ink3);display:flex}
+  .search .clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:#e7e7e7;color:#fff;cursor:pointer;font-size:13px;display:none;line-height:1}
+  .search.has-val .clear{display:block}
+
+  /* 主体 */
+  .wrap{max-width:1320px;margin:0 auto;padding:14px 22px 40px}
+
+  /* 筛选 */
+  .filters{display:flex;flex-direction:column;gap:8px;padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .frow{display:flex;align-items:flex-start;gap:8px}
+  .flabel{flex:0 0 40px;font-size:12px;color:var(--ink3);padding-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+  .chip{border:1px solid transparent;background:var(--soft);color:var(--ink2);font-size:12.5px;padding:5px 13px;border-radius:999px;cursor:pointer;font-family:inherit;transition:.15s;white-space:nowrap}
+  .chip:hover{background:#ededed;color:var(--ink)}
+  .chip.on{background:var(--brand-soft);color:var(--brand);border-color:#f7c9bb;font-weight:600}
+
+  /* 列表头 */
+  .listhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 2px 14px}
+  .listhead .count{font-size:13px;color:var(--ink2)}
+  .listhead .count b{color:var(--ink);font-size:15px;margin:0 2px}
+  .listhead .tip{font-size:11.5px;color:var(--ink3)}
+
+  /* 瀑布流 */
+  .masonry{display:flex;align-items:flex-start;gap:16px}
+  .mcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+
+  .card{display:block;width:100%;border:0;padding:0;background:transparent;text-align:left;font-family:inherit;cursor:zoom-in}
+  .thumb{position:relative;overflow:hidden;border-radius:var(--radius);background:var(--soft)}
+  .thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s ease,opacity .4s ease;opacity:0}
+  .thumb img.ready{opacity:1}
+  .card:hover .thumb img.ready{transform:scale(1.03)}
+  .card-dl{position:absolute;right:9px;bottom:9px;display:flex;align-items:center;gap:5px;height:30px;padding:0 12px;border:0;border-radius:999px;background:var(--brand);color:#fff;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;opacity:0;transform:translateY(4px);transition:.18s}
+  .card:hover .card-dl,.card:focus-within .card-dl{opacity:1;transform:translateY(0)}
+  .card-dl:hover{background:#d94326}
+
+  .card-meta{padding:9px 2px 0}
+  .card-name{font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-note{margin-top:2px;font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .empty{padding:80px 0;text-align:center;color:var(--ink3);font-size:13px;display:none}
+  .empty.show{display:block}
+
+  /* 弹层 */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:18px;width:min(880px,100%);overflow:hidden;position:relative}
+  .modal-media{position:relative;background:var(--soft2);display:flex;align-items:center;justify-content:center;max-height:74vh}
+  .modal-media img{display:block;max-width:100%;max-height:74vh;width:auto;height:auto;object-fit:contain}
+  .modal-close{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:15px;cursor:pointer;line-height:1;backdrop-filter:blur(4px)}
+  .modal-close:hover{background:rgba(0,0,0,.62)}
+  .modal-body{padding:16px 22px 20px}
+  .modal-title{font-size:18px;font-weight:700;margin:0 0 14px}
+  .spec{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;background:var(--soft2);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+  .spec div{font-size:11px;color:var(--ink3)}
+  .spec div b{display:block;margin-top:3px;font-size:13px;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{flex:1;min-width:140px;height:44px;border-radius:12px;border:0;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+  .btn-primary{background:var(--brand);color:#fff}
+  .btn-primary:hover{background:#d94326}
+  .btn-ghost{background:#fff;border:1px solid #e2e2e2;color:var(--ink)}
+  .btn-ghost:hover{background:var(--soft2)}
+  .modal-hint{margin:12px 0 0;font-size:11.5px;color:var(--ink3);line-height:1.7}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(14px);background:rgba(17,17,17,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:86vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  footer{max-width:1320px;margin:0 auto;padding:20px 22px 40px;font-size:11.5px;color:var(--ink3);border-top:1px solid var(--line)}
+
+  @media (max-width:820px){
+    .topbar-in{padding:10px 14px;gap:10px;flex-wrap:wrap}
+    .brand-txt p{display:none}
+    .search{flex-basis:100%;max-width:none;margin-left:0;order:3}
+    .wrap{padding:12px 14px 30px}
+    .masonry{gap:10px}
+    .mcol{gap:10px}
+    .flabel{flex-basis:32px}
+    .card-dl{opacity:1;transform:none}
+    .spec{grid-template-columns:repeat(2,1fr)}
+    .modal-media,.modal-media img{max-height:60vh}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <img src="assets/logo.png" alt="酷开电视素材库">
+      <div class="brand-txt">
+        <h1>酷开电视素材库</h1>
+        <p>产品图 · 场景实拍 · 高清原图下载</p>
+      </div>
+    </div>
+    <div class="search" id="searchBox">
+      <span class="ico">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </span>
+      <input id="q" type="search" placeholder="搜索产品名、风格或场景，如「K6 Pro」「原木风」「客厅」" autocomplete="off">
+      <button class="clear" id="qClear" aria-label="清空">✕</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="filters" aria-label="筛选">
+    <div class="frow"><span class="flabel">系列</span><div class="chips" id="f-series"></div></div>
+    <div class="frow"><span class="flabel">风格</span><div class="chips" id="f-style"></div></div>
+  </section>
+
+  <div class="listhead">
+    <div class="count">共 <b id="count">0</b> 张素材</div>
+    <div class="tip">点击图片查看大图，可直接下载原图</div>
+  </div>
+
+  <div class="masonry" id="grid"></div>
+  <div class="empty" id="empty">没有符合条件的素材，换个条件试试</div>
+</div>
+
+<footer>© 酷开电视素材库 · 图片版权归品牌方所有，仅供授权范围内使用</footer>
+
+<div class="mask" id="mask" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="modal-media">
+      <button class="modal-close" id="mClose" aria-label="关闭">✕</button>
+      <div id="mMedia"></div>
+    </div>
+    <div class="modal-body">
+      <h3 class="modal-title" id="mTitle"></h3>
+      <div class="spec">
+        <div>系列<b id="mSeries"></b></div>
+        <div>风格<b id="mStyle"></b></div>
+        <div>尺寸 / 大小<b id="mSize"></b></div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="mSave">下载原图</button>
+        <button class="btn btn-ghost" id="mLink">复制图片链接</button>
+      </div>
+      <p class="modal-hint">电脑端点击「下载原图」保存到本地；手机端可长按图片保存到相册。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var ITEMS = (window.MATERIALS || []).map(function (it, i) {
+    var o = {};
+    for (var k in it) o[k] = it[k];
+    o.idx = i;
+    return o;
+  });
+
+  var SERIES = ['K3', 'K6', 'K6 +', 'K6 Pro', 'K6 Ultra', '百吋', '其他'];
+
+  var state = { series: '', style: '', q: '' };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $('grid'), empty = $('empty'), countEl = $('count');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  /* 从数据里取某一维度的取值（保持出现顺序） */
+  function dim(key) {
+    var out = [];
+    ITEMS.forEach(function (it) {
+      if (it[key] && out.indexOf(it[key]) === -1) out.push(it[key]);
+    });
+    return out;
+  }
+
+  /* ===== 筛选条 ===== */
+  function renderChips(el, list, key) {
+    var html = '<button class="chip ' + (state[key] === '' ? 'on' : '') + '" data-v="">全部</button>';
+    list.forEach(function (v) {
+      html += '<button class="chip ' + (state[key] === v ? 'on' : '') + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+    });
+    el.innerHTML = html;
+  }
+
+  function renderAllChips() {
+    renderChips($('f-series'), SERIES, 'series');
+    renderChips($('f-style'), dim('style'), 'style');
+  }
+
+  /* ===== 过滤 ===== */
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    return ITEMS.filter(function (it) {
+      if (state.series && it.series !== state.series) return false;
+      if (state.style && it.style !== state.style) return false;
+      if (q) {
+        var hay = [it.product, it.series, it.style]
+          .concat(it.tags || []).join(' ').toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  /* ===== 瀑布流列数 ===== */
+  function colCount() {
+    var w = grid.clientWidth || window.innerWidth;
+    if (w < 480) return 2;
+    if (w < 760) return 3;
+    if (w < 1080) return 4;
+    return 5;
+  }
+
+  function cardHTML(it) {
+    var ratio = (it.w && it.h) ? (it.w + '/' + it.h) : '4/5';
+    return '' +
+      '<article class="card" data-id="' + esc(it.id) + '">' +
+        '<div class="thumb" style="aspect-ratio:' + ratio + '">' +
+          '<img src="' + esc(it.src) + '" alt="' + esc(it.product + ' ' + it.style) + '" loading="lazy">' +
+          '<button class="card-dl" data-dl="' + esc(it.id) + '">下载</button>' +
+        '</div>' +
+        '<div class="card-meta">' +
+          '<div class="card-name">' + esc(it.product) + '</div>' +
+          '<div class="card-note">' + esc(it.style) + '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  /* ===== 渲染 ===== */
+  function render() {
+    var list = filtered();
+    countEl.textContent = list.length;
+
+    if (!list.length) {
+      grid.innerHTML = '';
+      empty.classList.add('show');
+      return;
+    }
+    empty.classList.remove('show');
+
+    var n = Math.min(colCount(), list.length);
+    var cols = [];
+    for (var i = 0; i < n; i++) cols.push([]);
+    list.forEach(function (it, i) { cols[i % n].push(it); });
+
+    grid.innerHTML = cols.map(function (col) {
+      return '<div class="mcol">' + col.map(cardHTML).join('') + '</div>';
+    }).join('');
+
+    // 图片加载完成后淡入
+    Array.prototype.forEach.call(grid.querySelectorAll('.thumb img'), function (img) {
+      if (img.complete) img.classList.add('ready');
+      else img.addEventListener('load', function () { img.classList.add('ready'); });
+    });
+  }
+
+  /* ===== 下载 ===== */
+  function fileName(it) {
+    var base = [it.product, it.style].filter(Boolean).join('_');
+    var ext = (it.ext || 'JPG').toLowerCase();
+    return (base || it.id) + '_' + (it.idx + 1) + '.' + ext;
+  }
+
+  function download(it) {
+    var a = document.createElement('a');
+    a.href = it.src;
+    a.download = fileName(it);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('开始下载原图');
+  }
+
+  /* ===== 弹层 ===== */
+  var currentId = null;
+
+  function openModal(id) {
+    var it = ITEMS.filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    currentId = id;
+    $('mMedia').innerHTML = '<img src="' + esc(it.src) + '" alt="' + esc(it.product + ' ' + it.style) + '">';
+    $('mTitle').textContent = it.product;
+    $('mSeries').textContent = it.series || '—';
+    $('mStyle').textContent = it.style || '—';
+    $('mSize').textContent = it.w + '×' + it.h + ' · ' + it.size;
+    $('mask').classList.add('show');
+    $('mask').setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal() {
+    $('mask').classList.remove('show');
+    $('mask').setAttribute('aria-hidden', 'true');
+    currentId = null;
+  }
+
+  function currentItem() {
+    return ITEMS.filter(function (x) { return x.id === currentId; })[0];
+  }
+
+  /* ===== 事件绑定 ===== */
+  $('f-series').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    state.series = b.dataset.v; renderAllChips(); render();
+  });
+  $('f-style').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip'); if (!b) return;
+    state.style = b.dataset.v; renderAllChips(); render();
+  });
+
+  var qInput = $('q');
+  qInput.addEventListener('input', function () {
+    state.q = qInput.value;
+    $('searchBox').classList.toggle('has-val', qInput.value.length > 0);
+    render();
+  });
+  $('qClear').addEventListener('click', function () {
+    qInput.value = ''; state.q = ''; $('searchBox').classList.remove('has-val');
+    qInput.focus(); render();
+  });
+
+  grid.addEventListener('click', function (e) {
+    var dlBtn = e.target.closest('[data-dl]');
+    if (dlBtn) {
+      e.stopPropagation();
+      var it = ITEMS.filter(function (x) { return x.id === dlBtn.dataset.dl; })[0];
+      if (it) download(it);
+      return;
+    }
+    var card = e.target.closest('.card');
+    if (card) openModal(card.dataset.id);
+  });
+
+  $('mClose').addEventListener('click', closeModal);
+  $('mask').addEventListener('click', function (e) { if (e.target === $('mask')) closeModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('mask').classList.contains('show')) closeModal();
+  });
+
+  $('mSave').addEventListener('click', function () {
+    var it = currentItem(); if (it) download(it);
+  });
+
+  $('mLink').addEventListener('click', function () {
+    var it = currentItem(); if (!it) return;
+    var url = new URL(it.src, location.href).href;
+    var done = function () { toast('图片链接已复制'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
+    } else { fallbackCopy(url); done(); }
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (err) {}
+    document.body.removeChild(ta);
+  }
+
+  /* ===== toast ===== */
+  var toastEl = $('toast'), toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2000);
+  }
+
+  /* ===== 窗口尺寸变化时重排 ===== */
+  var lastCols = 0, rzTimer = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(rzTimer);
+    rzTimer = setTimeout(function () {
+      var c = colCount();
+      if (c !== lastCols) { lastCols = c; render(); }
+    }, 150);
+  });
+
+  /* ===== 启动 ===== */
+  lastCols = colCount();
+  renderAllChips();
+  render();
+})();
+</script>
+</body>
+</html>
