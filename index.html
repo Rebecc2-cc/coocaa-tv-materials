@@ -177,6 +177,10 @@
 
 <div class="toast" id="toast"></div>
 
+<script>
+  /* Umami Cloud 统计：把 Website ID 填进引号内即可启用；留空则完全不加载统计脚本 */
+  window.UMAMI_SITE_ID = '';
+</script>
 <script src="data.js"></script>
 <script>
 (function () {
@@ -200,6 +204,23 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
     });
+  }
+
+  /* ===== 统计（Umami Cloud，留空则不上报） ===== */
+  var SITE_ID = window.UMAMI_SITE_ID || '';
+
+  if (SITE_ID) {
+    var us = document.createElement('script');
+    us.async = true;
+    us.src = 'https://cloud.umami.is/script.js';
+    us.setAttribute('data-website-id', SITE_ID);
+    document.head.appendChild(us);
+  }
+
+  function track(name, data) {
+    if (window.umami && typeof window.umami.track === 'function') {
+      try { window.umami.track(name, data); } catch (e) {}
+    }
   }
 
   /* 从数据里取某一维度的取值（保持出现顺序） */
@@ -306,6 +327,7 @@
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    track('download', { id: it.id, product: it.product, series: it.series, style: it.style });
     toast('开始下载原图');
   }
 
