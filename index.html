@@ -70,8 +70,10 @@
   .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}
   .mask.show{display:flex}
   .modal{background:#fff;border-radius:18px;width:min(880px,100%);overflow:hidden;position:relative}
-  .modal-media{position:relative;background:var(--soft2);display:flex;align-items:center;justify-content:center;max-height:74vh}
-  .modal-media img{display:block;max-width:100%;max-height:74vh;width:auto;height:auto;object-fit:contain}
+  .modal-media{position:relative;background:var(--soft2);display:flex;align-items:center;justify-content:center;height:70vh;overflow:hidden}
+  .modal-media img{display:block;object-fit:contain;opacity:0;transition:opacity .22s ease}
+  .modal-media img.ready{opacity:1}
+  .modal-loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:12px;color:var(--ink3)}
   .modal-close{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:15px;cursor:pointer;line-height:1;backdrop-filter:blur(4px)}
   .modal-close:hover{background:rgba(0,0,0,.62)}
   .modal-body{padding:16px 22px 20px}
@@ -83,6 +85,7 @@
   .btn{flex:1;min-width:140px;height:44px;border-radius:12px;border:0;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
   .btn-primary{background:var(--brand);color:#fff}
   .btn-primary:hover{background:#d94326}
+  .btn-done{background:#1a9e58 !important}
   .btn-ghost{background:#fff;border:1px solid #e2e2e2;color:var(--ink)}
   .btn-ghost:hover{background:var(--soft2)}
   .modal-hint{margin:12px 0 0;font-size:11.5px;color:var(--ink3);line-height:1.7}
@@ -101,7 +104,7 @@
     .flabel{flex-basis:32px}
     .card-dl{display:none}
     .spec{grid-template-columns:repeat(2,1fr)}
-    .modal-media,.modal-media img{max-height:60vh}
+    .modal-media{height:58vh}
   }
 </style>
 </head>
@@ -348,10 +351,24 @@
     var file = new File([blob], fileName(it), { type: blob.type || 'image/jpeg' });
     navigator.share({ files: [file], title: it.product }).then(function () {
       track('download', { id: it.id, product: it.product, series: it.series, style: it.style });
+      toast('已保存到相册', 2600);
+      flashSaved();
     }).catch(function (err) {
       if (err && err.name === 'AbortError') return;
       toast('请长按图片保存到相册');
     });
+  }
+
+  /* 保存成功后的按钮反馈 */
+  function flashSaved() {
+    var btn = $('mSave');
+    var old = btn.textContent;
+    btn.textContent = '已保存 ✓';
+    btn.classList.add('btn-done');
+    setTimeout(function () {
+      btn.textContent = old;
+      btn.classList.remove('btn-done');
+    }, 1800);
   }
 
   /* ===== 弹层 ===== */
@@ -361,7 +378,26 @@
     var it = ITEMS.filter(function (x) { return x.id === id; })[0];
     if (!it) return;
     currentId = id;
-    $('mMedia').innerHTML = '<img src="' + esc(it.src) + '" alt="' + esc(it.product + ' ' + it.style) + '">';
+    // 先按真实宽高算出展示尺寸并把位置占好，避免图片加载完成后内容跳动
+    var media = document.querySelector('.modal-media');
+    var pw = it.w || 4, ph = it.h || 5;
+    var maxW = Math.min(880, window.innerWidth - 28);
+    var maxH = window.innerHeight * (IS_MOBILE ? 0.58 : 0.70);
+    var scale = Math.min(maxW / pw, maxH / ph);
+    var dw = Math.round(pw * scale), dh = Math.round(ph * scale);
+
+    media.style.height = dh + 'px';
+    $('mMedia').innerHTML = '<span class="modal-loading">加载中…</span>' +
+      '<img src="' + esc(it.src) + '" alt="' + esc(it.product + ' ' + it.style) + '"' +
+      ' style="width:' + dw + 'px;height:' + dh + 'px">';
+    var mimg = $('mMedia').querySelector('img');
+    var showImg = function () {
+      mimg.classList.add('ready');
+      var ld = $('mMedia').querySelector('.modal-loading');
+      if (ld) ld.remove();
+    };
+    if (mimg.complete) showImg(); else mimg.addEventListener('load', showImg);
+
     $('mTitle').textContent = it.product;
     $('mSeries').textContent = it.series || '—';
     $('mStyle').textContent = it.style || '—';
@@ -456,11 +492,11 @@
 
   /* ===== toast ===== */
   var toastEl = $('toast'), toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2000);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, ms || 2000);
   }
 
   /* ===== 窗口尺寸变化时重排 ===== */
